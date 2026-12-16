@@ -45,3 +45,9 @@ argument-hint: "[--only-prompt | --spawn] <평범한 한 줄 목표>"
 - **`--only-prompt` (또는 "프롬프트만", "문장만 바꿔줘")**: 컴파일된 1억 배 과장 목표 전문만 복사하기 좋은 코드 블록으로 출력하고 바로 멈춘다.
 - **`--spawn` (또는 "격리해서 스폰해", "별도 워커로 돌려")**: 컴파일된 목표를 먼저 보여준 뒤, `~/.agents/skills/llm-assemble/scripts/assemble.py`가 있으면 `--backend claude --model opus --effort high --mode write --allow-loose-packet --timeout 3600`으로 격리 워커를 스폰한다(1억 배 과장은 최소 40-60분 타임아웃이 필요하다). `llm-assemble`이 없으면 `claude -p --effort high`로 별도 세션을 스폰한다.
 - **기본 모드 (플래그 없이 `/과장된골 <할일>` 또는 `/hyper-goal <할일>` 호출)**: 컴파일된 `[1억 배 과장 목표]`를 짧게 선언해 보여준 뒤, 사용자에게 되묻지 않고 **즉시 현재 세션에서 그 목표를 자신의 임무로 삼아 수직 골격 관통 → 극한 심화 → 실제 구동 검증까지 끝까지 실행**한다.
+
+## 4. 경량 에이전트 · `agent-foundry` · `agent-doctor` 연동
+
+- **단독 경량 루프 에이전트**: `python3 ~/.agents/skills/hyper-goal/scripts/hyper_goal_agent.py --goal "..." --workspace <폴더> --dry-run`으로 컴파일·스폰 계획을 점검하고, `--dry-run`을 빼면 최대 `--max-steps` 한도 안에서 격리 빌드→수직 관통 검증→자동 보완 루프와 JSONL `audit.log`를 기록한다.
+- **`agent-foundry` 멀티모델 팀**: `blueprints/hyper_goal_team.json`과 `.claude/agents/hyper-goal-{builder,critic}.md`로 Anthropic 빌더 + 타 패밀리 읽기 전용 수직 관통 크리틱을 조합해 실행할 수 있다(`python3 -m agent_foundry check blueprints/hyper_goal_team.json`).
+- **`agent-doctor` 5축 자가 진단**: `python3 -m agent_doctor scan --root ~/.agents/skills/hyper-goal --no-home --out /tmp/hg-audit`으로 계약·통제·관측·하네스 설계 점수를 상시 검증한다.

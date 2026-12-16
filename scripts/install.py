@@ -59,8 +59,36 @@ def install_claude_korean_command(home: Path) -> str:
     return f"written: {cmd_path}"
 
 
+def install_claude_agents(source: Path, home: Path, copy_mode: bool, force: bool = False) -> list[str]:
+    src_agents = source / ".claude" / "agents"
+    if not src_agents.is_dir():
+        return []
+    dst_dir = home / ".claude" / "agents"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    statuses: list[str] = []
+    for agent_file in sorted(src_agents.glob("*.md")):
+        dest = dst_dir / agent_file.name
+        if dest.exists() and dest.resolve() == agent_file.resolve():
+            statuses.append(f"already-linked: {dest}")
+            continue
+        if dest.is_symlink():
+            dest.unlink()
+        elif dest.exists():
+            if not force:
+                statuses.append(f"skipped-existing: {dest}")
+                continue
+            dest.unlink()
+        if copy_mode:
+            shutil.copy2(agent_file, dest)
+            statuses.append(f"copied: {dest}")
+        else:
+            os.symlink(agent_file, dest)
+            statuses.append(f"linked: {dest} -> {agent_file}")
+    return statuses
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Install hyper-goal skill and /과장된골 Claude Code command")
+    parser = argparse.ArgumentParser(description="Install hyper-goal skill, lightweight agents, and /과장된골 command")
     parser.add_argument("--copy", action="store_true", help="Copy files instead of creating symlinks")
     parser.add_argument("--force", action="store_true", help="Replace existing non-symlink target")
     parser.add_argument("--home", default=None, help="Override home directory (mainly for testing)")
@@ -89,6 +117,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if "claude" in selected:
         print(f"[claude-cmd] {install_claude_korean_command(home)}")
+        for ag_status in install_claude_agents(source, home, copy_mode=args.copy, force=args.force):
+            print(f"[claude-agent] {ag_status}")
     return 0
 
 

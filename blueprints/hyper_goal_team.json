@@ -1,0 +1,171 @@
+{
+  "project_name": "hyper-goal-team",
+  "goal": "평범한 한 줄 목표를 세부 기능 체크리스트 없이 1억 배 과장 목표(4단 증폭 문법 + 수직 관통 우선 안전핀)로 컴파일해 격리 워크트리에서 빌드하고, 타 모델 패밀리 읽기 전용 크리틱이 진입점·조작 UI(HUD) 누락 및 결함을 교차 검증한다.",
+  "domain": "goal-amplified-engineering",
+  "gear": "modular",
+  "execution_mode": "hybrid",
+  "team_pattern": "generator-critic",
+  "workspace_root": ".",
+  "redaction_terms": [],
+  "shared_contracts": [
+    "SKILL.md",
+    "scripts/compile_prompt.py"
+  ],
+  "skills": [
+    {
+      "id": "hyper-goal",
+      "description": "평범한 한 줄 요구사항을 4단 과장 문법과 수직 관통 우선 안전핀으로 컴파일해 모델의 자발적 스펙 상한선을 해제하는 목표 증폭 스킬.",
+      "triggers": {
+        "should_trigger": ["/hyper-goal", "/과장된골", "1억배 과장", "모래대축제처럼"],
+        "near_miss_do_not_trigger": ["오타 수정", "1-2줄 단순 버그 픽스"]
+      },
+      "principles": [
+        {
+          "rule": "세부 기능 체크리스트나 기술 스택을 프롬프트에 직접 나열하지 않는다.",
+          "why": "세부 스펙을 나열하면 모델이 자발적 한계 돌파 대신 체크리스트 채우기로 퇴행한다."
+        },
+        {
+          "rule": "진입점과 핵심 조작 UI(HUD)를 포함한 수직 골격을 먼저 관통시킨 뒤 깊이를 극한으로 밀어붙인다.",
+          "why": "2026-12-16 3D 지도 1억 배 실험에서 바닥 지오메트리에 1시간을 다 써 HUD가 누락된 반례를 방지한다."
+        }
+      ],
+      "steps": [
+        "작업 공간 그린필드/브라운필드 3초 판별",
+        "4단 증폭 문법 + 2대 안전핀으로 목표 컴파일 및 검증",
+        "수직 골격 관통 구현 후 극한 심화 및 런타임 무에러 검증"
+      ],
+      "references": [
+        "references/evidence.md"
+      ]
+    },
+    {
+      "id": "hyper-goal-vertical-critic",
+      "description": "빌더와 다른 모델 패밀리로 수직 관통 완결성(진입점·조작 UI·실동작·무더미)을 읽기 전용 교차 검증하고 review-json 판정을 반환하는 비평 스킬.",
+      "triggers": {
+        "should_trigger": ["과장 목표 산출물 교차 비평", "수직 관통 및 HUD 누락 검증"],
+        "near_miss_do_not_trigger": ["직접 코드 수정", "새 기능 구현"]
+      },
+      "principles": [
+        {
+          "rule": "빌더가 생성·수정한 모든 파일을 직접 열람한 뒤 path:line 근거로만 판정한다.",
+          "why": "미열람 파일이 남으면 assemble.py gate가 실패하며 표면 추측 리뷰는 결함을 놓친다."
+        },
+        {
+          "rule": "화려한 백엔드·지오메트리만 있고 사용자가 만질 진입점이나 조작 패널이 빠졌으면 무조건 blocking 결함으로 판정한다.",
+          "why": "과장 프롬프트의 가장 흔한 실패 모드는 하부 엔진 과몰입으로 인한 사용자 인터페이스 누락이다."
+        }
+      ],
+      "steps": [
+        "변경 파일 목록 전수 열람 및 진입점 확인",
+        "수직 관통(화면·조작계·실동작) 및 가짜 더미 부재 점검",
+        "review-json 스키마로 pass 또는 needs_changes 판정 반환"
+      ],
+      "references": [
+        "references/evidence.md"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "id": "hyper-goal-builder",
+      "role_title": "Hyper-Goal Flagship Builder",
+      "summary": "compile_prompt.py의 4단 과장 문법과 수직 관통 우선 안전핀으로 컴파일된 목표를 격리 워크트리에서 구현하고, 진입점·핵심 조작 UI·실동작 검증까지 완료하는 경량 빌더 에이전트.",
+      "archetype": "pipeline-operator",
+      "kind": "active-subagent",
+      "backend": "claude",
+      "model": "opus",
+      "family": "anthropic",
+      "effort": "high",
+      "mode": "write",
+      "owned_paths": [
+        "app"
+      ],
+      "skill_ids": [
+        "hyper-goal"
+      ],
+      "io_contract": {
+        "input_schema": "JSON {goal: string, domain: auto|web-tool|ecommerce|3d|perf|general, brownfield: bool, entry: string}",
+        "output_schema": "JSON {status: completed|failed, entry_path: string, touched_files: string[], verification_passed: bool}",
+        "artifact_pattern": "_workspace/01_hyper-goal-builder.md"
+      },
+      "bounds": {
+        "timeout_sec": 3600,
+        "max_steps": 40,
+        "max_budget_usd": 8.0,
+        "forbidden_actions": [
+          "할당된 owned_paths 바깥 파일 생성·수정 금지",
+          "상주 백그라운드 서버 프로세스를 종료하지 않고 방치 금지",
+          "진입점과 핵심 조작 UI(HUD)를 빠뜨린 채 하부 엔진만 작성 금지"
+        ]
+      },
+      "observability": {
+        "log_path": "_workspace/logs/hyper-goal-builder.jsonl",
+        "recovery_policy": "검증 실패 또는 비평가 지적 시 최대 2회 범위 내 재수정, 초과 시 상태와 원인을 구조화 보고하고 중단"
+      },
+      "verification_commands": [
+        "python3 scripts/compile_prompt.py --goal '로컬 웹앱' --json",
+        "python3 scripts/test_hyper_goal.py -v"
+      ],
+      "critic_of": null,
+      "has_unit_test": true
+    },
+    {
+      "id": "hyper-goal-critic",
+      "role_title": "Cross-Family Vertical-Slice Critic",
+      "summary": "hyper-goal-builder와 다른 모델 패밀리로 변경 파일 전부를 읽기 전용 검토해 진입점·조작 UI 누락, 가짜 더미, 런타임 결함 여부를 review-json으로 판정하는 경량 비평가 에이전트.",
+      "archetype": "harness-architect",
+      "kind": "active-subagent",
+      "backend": "codex-exec",
+      "model": "gpt-6-luna",
+      "family": "openai",
+      "effort": "high",
+      "mode": "read-only",
+      "owned_paths": [],
+      "skill_ids": [
+        "hyper-goal-vertical-critic"
+      ],
+      "io_contract": {
+        "input_schema": "Builder report.json + touched_files + compiled hyper-goal prompt",
+        "output_schema": "review-json {verdict: pass|needs_changes|blocked, summary: string, findings: array, checked_files: string[], limitations: string[]}",
+        "artifact_pattern": "_workspace/02_hyper-goal-critic.json"
+      },
+      "bounds": {
+        "timeout_sec": 480,
+        "max_steps": 16,
+        "max_budget_usd": 2.0,
+        "forbidden_actions": [
+          "읽기 전용 모드에서 파일 생성·수정·삭제 절대 금지",
+          "변경 파일을 열람하지 않고 추측으로 pass 판정 금지"
+        ]
+      },
+      "observability": {
+        "log_path": "_workspace/logs/hyper-goal-critic.jsonl",
+        "recovery_policy": "review-json 스키마 불일치 시 1회 재포맷 후 반환, 읽기 실패 시 blocked로 명시 보고"
+      },
+      "verification_commands": [
+        "python3 scripts/test_hyper_goal.py -v"
+      ],
+      "critic_of": "hyper-goal-builder",
+      "has_unit_test": true
+    }
+  ],
+  "stages": [
+    {
+      "name": "hyper-goal-build",
+      "parallel": false,
+      "agent_ids": ["hyper-goal-builder"]
+    },
+    {
+      "name": "cross-family-vertical-critique",
+      "parallel": false,
+      "agent_ids": ["hyper-goal-critic"]
+    }
+  ],
+  "evolution_history": [
+    {
+      "date": "2026-12-16",
+      "target": "전체",
+      "change": "Opus 5.5 4대 주제(8개 빌드) A/B 실험 결과를 반영해 4단 과장 문법과 Vertical-Slice-First(HUD 누락 방지) 교차 크리틱 게이트를 초기 규격에 내장"
+    }
+  ]
+}

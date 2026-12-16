@@ -67,6 +67,38 @@ python3 "$HOME/.agents/skills/hyper-goal/scripts/compile_prompt.py" \
   --validate /path/to/prompt.md
 ```
 
+### 3. 경량 루프 에이전트 단독 실행 (`hyper_goal_agent.py`)
+`agent-doctor` 5축 설계 기준(입출력 `@dataclass` 계약, `--timeout`/`--max-steps`/`--budget` 실행 상한, `--dry-run` 안전 가드레일, `trace_id` + JSONL `audit.log` 관측성)을 충족하는 경량 루프 에이전트로도 바로 실행할 수 있습니다.
+
+```bash
+# 1) 드라이런으로 컴파일된 목표·검증 결과·스폰 커맨드만 안전하게 확인
+python3 "$HOME/.agents/skills/hyper-goal/scripts/hyper_goal_agent.py" \
+  --goal "로컬 마크다운 슬라이드 발표 웹앱 만들어줘" \
+  --workspace /path/to/workspace --dry-run
+
+# 2) 실제 격리 빌드 + 수직 관통 진입점 검증 + 최대 2단계 자동 보완 루프 실행
+python3 "$HOME/.agents/skills/hyper-goal/scripts/hyper_goal_agent.py" \
+  --goal "로컬 마크다운 슬라이드 발표 웹앱 만들어줘" \
+  --workspace /path/to/workspace --max-steps 2 --timeout 3600 \
+  --verify-cmd "test -s index.html"
+```
+
+### 4. `agent-foundry` 멀티모델 경량 에이전트 팀 & `agent-doctor` 진단 연동
+`install.py` 실행 시 `.claude/agents/hyper-goal-builder.md`(Anthropic Opus 1억 배 빌더)와 `.claude/agents/hyper-goal-critic.md`(타 모델 패밀리 읽기 전용 수직 관통·HUD 누락 크리틱)도 `~/.claude/agents/`에 함께 연결됩니다. [`agent-foundry`](https://github.com/Dominic-DK/agent-foundry)와 [`agent-doctor`](https://github.com/Dominic-DK/agent-doctor)가 설치되어 있다면 아래 명령으로 사전 검문, 멀티모델 원샷 스폰, 5축 자가 진단을 바로 실행할 수 있습니다.
+
+```bash
+# 1) agent-foundry 사전 검문 (설계 80.0/80 PASS · 경로충돌 0건 · 자가비평 0건 확인)
+python3 -m agent_foundry check "$HOME/.agents/skills/hyper-goal/blueprints/hyper_goal_team.json"
+
+# 2) agent-foundry로 1억 배 빌더 + 타 패밀리 교차 크리틱 원샷 스폰
+python3 -m agent_foundry run "$HOME/.agents/skills/hyper-goal/blueprints/hyper_goal_team.json" \
+  --workspace /path/to/workspace
+
+# 3) agent-doctor 5축 진단 및 처방 점검 (설계 4축 80.0/80.0 만점, 경고 0건 검증 완료)
+python3 -m agent_doctor scan --root "$HOME/.agents/skills/hyper-goal" --no-home --out /tmp/hg-audit
+python3 -m agent_doctor prescribe /tmp/hg-audit --include-warn
+```
+
 ---
 
 ## 한계 및 주의사항

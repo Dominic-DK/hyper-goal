@@ -1,0 +1,42 @@
+{
+  "schema": "agent-foundry-module/v1",
+  "project_name": "hyper-goal-team",
+  "team_pattern": "generator-critic",
+  "execution_mode": "hybrid",
+  "orchestrator_skill": "hyper-goal-team-orchestrator",
+  "mounted_skills": [],
+  "created_skills": [
+    "hyper-goal",
+    "hyper-goal-vertical-critic"
+  ],
+  "agents": [
+    {
+      "id": "hyper-goal-builder",
+      "file": ".claude/agents/hyper-goal-builder.md",
+      "backend": "claude",
+      "model": "opus",
+      "family": "anthropic",
+      "mode": "write",
+      "owned_paths": [
+        "app"
+      ],
+      "skill_ids": [
+        "hyper-goal"
+      ],
+      "critic_of": null
+    },
+    {
+      "id": "hyper-goal-critic",
+      "file": ".claude/agents/hyper-goal-critic.md",
+      "backend": "codex-exec",
+      "model": "gpt-6-luna",
+      "family": "openai",
+      "mode": "read-only",
+      "owned_paths": [],
+      "skill_ids": [
+        "hyper-goal-vertical-critic"
+      ],
+      "critic_of": "hyper-goal-builder"
+    }
+  ]
+}
