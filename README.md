@@ -1,117 +1,128 @@
 # hyper-goal (`/과장된골`)
 
-**Goal-amplification compiler & execution skill for Claude Code, Codex, Gemini CLI, and Antigravity.**
+**큰 목표를 최고 수준의 기준으로 세우고, 확인 가능한 조각으로 나눠, 전부 통과할 때까지 이어 가는 에이전트 스킬입니다.**
 
-평범한 한 줄 요구사항을 세부 기술·기능 체크리스트 강제 없이 모델의 자발적 스펙 상한선을 해제하는 **1억 배 과장 목표(4단 증폭 문법 + 수직 관통 완결성 안전핀)**로 재컴파일해 즉시 실행하거나 프롬프트로 출력하는 제로 의존성(Python 3.10+ 표준 라이브러리) 스킬입니다.
+Claude Code, Codex, Gemini CLI, Antigravity에서 씁니다. Python 3.10 이상의 표준 라이브러리만 사용합니다.
 
----
+"클로드에게 모래성을 만들라고 하면 모래무덤을 지어 온다. 전 세계 사람이 와서 쓸 모래대축제의 성을 지으라고 해야 한다"는 생각에서 출발했습니다. 기준을 크게 잡으면 결과가 달라지는 것은 실험으로 확인했습니다. 그러나 크게 말하는 것만으로는 끝까지 가지 못했습니다. 한 번에 맡긴 일은 중간에 끊겼고, 스스로 만든 시험만 통과한 채 끝났다고 했습니다. 그래서 지금은 부풀리기를 한 단계로 줄이고, 나머지를 나누고 확인하고 끝내는 데 씁니다.
 
-## 왜 만들었는가 (실측 A/B 실험 근거)
+## 어떻게 진행되나
 
-"클로드에게 모래성을 만들라고 하면 모래무덤만 지어 두니, 전 세계 사람들이 와서 쓸 무결점 모래대축제 성을 지으라고 1억 배 과장해 시켜야 한다"는 가설을 `Claude Opus 5.5 (effort=high)` 4개 웹 엔지니어링 주제 × A/B 총 8개 격리 빌드로 직접 검증했습니다.
+```text
+사용자의 말 ─▶ 판정   말 한 마디마다 "이뤄지면 밖에서 무엇이 보이나"  (부풀리기는 여기서만)
+               │
+               ▼
+             조각   P1 은 처음부터 끝까지 잇는 골격. 통과하기 전에는 다음이 열리지 않는다
+               │
+               ▼
+        ┌──▶ 연다   확인이 지금은 떨어지는지 먼저 본다
+        │      ▼
+     조각마다 만든다
+        │      ▼
+        └─── 확인   장부가 명령을 직접 돌린다. 세 번 떨어지면 더 잘게 나누거나 방법을 바꾼다
+               │
+               ▼
+             대조   계획을 모르는 리뷰어 둘이 원문만 들고 사본을 써 본다 ─▶ 지적은 조각이 된다
+               │
+               ▼
+              끝    모든 확인을 처음부터 다시 돌려 전부 통과해야 끝
+```
 
-- 공개 비교 아카이브: https://dominic-dk.github.io/opus-goal-ab-test/
-- 격리 실행 하네스: https://github.com/Dominic-DK/llm-assemble
+진행은 모델의 말이 아니라 장부(`scripts/goal.py`)가 정합니다. 장부는 작업 폴더의 `.hyper-goal/`에 있어, 세션이 끊기거나 대화가 요약되어도 남은 조각부터 이어집니다. Claude Code에서는 조각이 남았는데 답을 끝내려 하면 Stop 훅이 되돌립니다.
 
-| 주제 | 일반 목표 (Arm A) | 1억 배 과장 목표 (Arm B) |
-|---|---|---|
-| 01. 픽셀아트 스튜디오 | 12분 · 84 KB · 8종 도구·7단계 명암 | 총 46분 · 387 KB · 17종 도구·19블렌드·Aseprite/GIF/APNG 자체 코덱·3개 국어·성당 장미창 씬 |
-| 02. 이커머스 리서치+구현 | 26분 · 244 KB · RESEARCH 230줄·SVG 카드 | 60분(QA 중 복원) · 6.8 MB · RESEARCH 335줄·로컬 C++ 3D 레이트레이서 컴파일 후 309장 WebP 화보 자체 렌더링 |
-| 03. Three.js 3D 위성·지형 지도 | 60분 · 5.0 MB · 95 HUD 컨트롤 · 60.9 FPS | 60분(HUD 미완 복원) · 12.3 MB 광역 3D+GLSL · 48.0 FPS (**반례**: 바닥 지오메트리에 시간을 다 써 HUD 누락) |
-| 04. 100만 건 극한 최적화 | 15분 · JS TypedArray+Worker · 질의 12ms · 61.2 FPS | 39분 · C 엔진→WebAssembly + WebGL 100만 점 + 초당 1만 수신 · 질의 0.6ms · 힙 25.5 MB · 60.3 FPS |
-
-이 실험에서 확인된 핵심은 두 가지였습니다. 세부 기능 체크리스트를 넣지 않고 **4단 과장 문법**(무대·권위 극대화, 결함 0.0001% 선언, 모래무덤 안티패턴 명시 배제, 종일 실전 사용 압박)만 던졌을 때 모델이 스스로 C++ 레이트레이서나 WebAssembly 같은 기술 도약을 선택했습니다. 동시에 3D 지도 반례처럼 바닥 데이터만 깎다가 사용자가 만질 조작 패널(HUD)을 누락하고 타임아웃에 걸리는 폭주 위험도 실재했기 때문에, 이 스킬은 **수직 관통 우선(Vertical Slice First) 안전핀**과 **그린필드/브라운필드 경계 판별**을 강제로 함께 컴파일합니다.
-
----
-
-## 설치 (Install)
-
-외부 Python 패키지가 필요하지 않습니다. 저장소를 복제한 뒤 설치 스크립트를 실행하면 공용 `.agents`, Claude Code, Codex, Gemini CLI 스킬 폴더에 심볼릭 링크가 연결되고, Claude Code에서 바로 쓸 수 있는 한글 슬래시 커맨드(`/과장된골`)도 함께 설치됩니다.
+## 설치
 
 ```bash
 git clone https://github.com/Dominic-DK/hyper-goal.git "$HOME/.agents/skills/hyper-goal"
 python3 "$HOME/.agents/skills/hyper-goal/scripts/install.py"
 ```
 
-특정 CLI에만 설치하거나 심볼릭 링크 대신 복사를 원하면 옵션을 지정합니다.
+각 도구의 스킬 폴더에 심볼릭 링크를 걸고, Claude Code에는 한글 명령 `/과장된골`과 서브에이전트 두 개(빌더, 리뷰어)를 함께 설치합니다. 한 도구에만 설치하려면 `--only claude`, 링크 대신 복사하려면 `--copy`를 붙입니다.
+
+## 쓰는 법
+
+| 부르는 말 | 하는 일 |
+|---|---|
+| `/과장된골 로컬 마크다운 발표 앱 만들어줘` | 지금 세션에서 나누고, 만들고, 확인하며 끝까지 진행합니다 |
+| `/과장된골 --spawn 100만 건 CSV 탐색기 만들어줘` | 무인 실행기가 조각마다 새 워커를 띄웁니다. 자리를 비울 때 씁니다 |
+| `/과장된골 --only-prompt 로그 뷰어 만들어줘` | 장부를 쓸 수 없는 다른 모델에 붙여 넣을 목표 글만 만듭니다 |
+
+`/hyper-goal`도 같습니다. 멈추고 싶으면 멈추라고 말하면 됩니다. 나중에 같은 폴더에서 "하이퍼골 이어서 해"라고 하면 그 자리에서 이어집니다.
+
+### 장부를 직접 볼 때
 
 ```bash
-python3 "$HOME/.agents/skills/hyper-goal/scripts/install.py" --only claude
-python3 "$HOME/.agents/skills/hyper-goal/scripts/install.py" --copy
+HG="$HOME/.agents/skills/hyper-goal/scripts/goal.py"
+$HG status     # 판정과 조각 전체
+$HG next       # 지금 할 조각과 통과 조건
+$HG finish     # 모든 확인을 다시 돌려 끝났는지 판정
+$HG --help     # 나머지 명령
 ```
 
----
+장부가 받지 않는 것이 있습니다.
 
-## 사용법
+- 파일이 있는지, 빌드가 되는지, 소스에 글자가 있는지만 보거나 항상 통과하는 확인 명령, 테스트가 0개인 실행
+- 일을 시작하기 전에 이미 통과하는 확인
+- 파일 없이 "봤다"고만 적은 눈 확인, 마지막으로 고치기 전에 찍은 화면
+- 사용자의 말이 어느 판정에도 들어가지 않은 계획, 사용자가 빼라고 하지 않은 판정을 빼는 것
+- 직접 해 본 것과 나온 결과가 세 가지보다 적은 리뷰, 고치기 전 결과물을 본 리뷰
 
-### 1. Claude Code 슬래시 커맨드
-- **즉시 증폭 후 실행(기본)**:
-  - `/과장된골 로컬 마크다운 슬라이드 발표 웹앱 만들어줘`
-  - `/hyper-goal 로컬 마크다운 슬라이드 발표 웹앱 만들어줘`
-- **컴파일된 프롬프트 원문만 출력(다른 모델·세션 복사 용도)**:
-  - `/과장된골 --only-prompt 로컬 로그 뷰어 만들어줘`
-- **격리 워커로 스폰(타임아웃 1시간 권장, `llm-assemble` 연동 지원)**:
-  - `/과장된골 --spawn 100만 건 CSV 탐색기 만들어줘`
-
-### 2. 터미널 CLI 헬퍼 (`compile_prompt.py`)
-```bash
-python3 "$HOME/.agents/skills/hyper-goal/scripts/compile_prompt.py" \
-  --goal "로컬 마크다운 슬라이드 발표 웹앱 만들어줘"
-
-# 기존 코드베이스(브라운필드) 안전 경계 적용
-python3 "$HOME/.agents/skills/hyper-goal/scripts/compile_prompt.py" \
-  --brownfield --goal "대용량 로그 검색 화면 성능 개선해줘"
-
-# 프롬프트 6대 구성 요소 누락 여부 검증
-python3 "$HOME/.agents/skills/hyper-goal/scripts/compile_prompt.py" \
-  --validate /path/to/prompt.md
-```
-
-### 3. 경량 루프 에이전트 단독 실행 (`hyper_goal_agent.py`)
-`agent-doctor` 5축 설계 기준(입출력 `@dataclass` 계약, `--timeout`/`--max-steps`/`--budget` 실행 상한, `--dry-run` 안전 가드레일, `trace_id` + JSONL `audit.log` 관측성)을 충족하는 경량 루프 에이전트로도 바로 실행할 수 있습니다.
+### 무인 실행기
 
 ```bash
-# 1) 드라이런으로 컴파일된 목표·검증 결과·스폰 커맨드만 안전하게 확인
 python3 "$HOME/.agents/skills/hyper-goal/scripts/hyper_goal_agent.py" \
-  --goal "로컬 마크다운 슬라이드 발표 웹앱 만들어줘" \
-  --workspace /path/to/workspace --dry-run
-
-# 2) 실제 격리 빌드 + 수직 관통 진입점 검증 + 최대 2단계 자동 보완 루프 실행
-python3 "$HOME/.agents/skills/hyper-goal/scripts/hyper_goal_agent.py" \
-  --goal "로컬 마크다운 슬라이드 발표 웹앱 만들어줘" \
-  --workspace /path/to/workspace --max-steps 2 --timeout 3600 \
-  --verify-cmd "test -s index.html"
+  --goal "로컬 마크다운 발표 앱 만들어줘" --workspace /path/to/workspace
 ```
 
-### 4. `agent-foundry` 멀티모델 경량 에이전트 팀 & `agent-doctor` 진단 연동
-`install.py` 실행 시 `.claude/agents/hyper-goal-builder.md`(Anthropic Opus 1억 배 빌더)와 `.claude/agents/hyper-goal-critic.md`(타 모델 패밀리 읽기 전용 수직 관통·HUD 누락 크리틱)도 `~/.claude/agents/`에 함께 연결됩니다. [`agent-foundry`](https://github.com/Dominic-DK/agent-foundry)와 [`agent-doctor`](https://github.com/Dominic-DK/agent-doctor)가 설치되어 있다면 아래 명령으로 사전 검문, 멀티모델 원샷 스폰, 5축 자가 진단을 바로 실행할 수 있습니다.
+- 계획, 빌드, 나누기, 리뷰를 각각 새 워커에게 맡기고 확인 명령은 실행기가 직접 돌립니다. 워커가 "됐다"고 해도 확인이 떨어지면 통과가 아닙니다.
+- 시간 초과, 사용량 한도, 강제 종료로 멈추면 **같은 명령을 다시 실행**합니다. 통과한 조각은 건너뛰고, 만들던 파일은 폴더에 남아 있습니다. 남은 것이 있으면 종료 코드 3, 다 끝나면 0입니다.
+- `--timeout`은 워커 하나의 시간(기본 1800초), `--max-steps`는 워커 수(기본 60), `--budget`은 이번 실행의 비용 한도입니다. `--verify-cmd`로 준 명령은 반드시 통과해야 하는 판정이 됩니다.
+- 기존 저장소에서는 `--brownfield`를 붙입니다. `--dry-run`은 워커를 띄우지 않고 명령만 보여 줍니다.
+- 첫 대조는 만든 모델의 새 세션과 다른 회사 모델이 함께 합니다. 다른 회사 모델은 [`llm-assemble`](https://github.com/Dominic-DK/llm-assemble)로 부릅니다. 없으면 `claude -p`만으로 실행합니다.
+
+## 확인한 것
+
+2026-12-17에 처음 판과 지금 판을 같은 과제, 같은 모델(`sonnet`)로 두 번씩 돌려 비교했습니다. 채점표는 결과를 보기 전에 만들어 바꾸지 않았습니다.
+
+| 과제 | 판 | 채점 | 시간 | 비용 |
+|---|---|---|---|---|
+| 가계부 CSV 분석 명령 | 처음 | 10/10, 10/10 | 207초, 202초 | $0.36, $0.58 |
+| | 지금 | 10/10, 10/10 | 316초, 438초 | $1.21, $0.86 |
+| 표 계산 명령(함수 25개, 속도 조건) | 처음 | 73/74, 73/74 | 423초, 534초 | $1.04, $1.10 |
+| | 지금 | 73/74, 73/74 | 1,335초, 1,096초 | $1.81, $1.77 |
+
+**한 번에 끝나는 크기에서는 점수 차이가 없었고, 지금 판이 시간은 1.5-3.2배, 비용은 1.5-3.4배 더 들었습니다.** 두 과제 모두 처음 판도 중간에 멈추지 않았습니다.
+
+지금 판이 하는 일은 한 번에 끝나지 않을 때를 위한 것이고, 다음은 실제 실행으로 확인했습니다.
+
+- **일찍 멈추는 세션**: 조각마다 답을 끝내라고 일부러 지시한 세션을 Stop 훅이 10번 되돌렸고, 조각 10개와 판정 6개가 모두 통과한 뒤 끝났습니다(316초). 리뷰 지적을 모두 고친 최종 코드로 다시 했을 때는 12번 되돌렸고, 조각 12개와 판정 7개를 마쳤습니다(1,180초, $1.81).
+- **강제 종료**: 무인 실행기를 세 번째 조각 작업 중에 `kill -9`로 죽이고 같은 명령을 다시 실행했습니다. 통과한 두 조각은 건너뛰고 나머지 네 조각을 마쳤습니다.
+- **시간 초과**: 워커의 한도를 120초로 묶었습니다. 지금 판은 끊긴 워커의 파일을 이어받고 큰 조각을 나눠 끝냈습니다(1,202초). 처음 판은 두 번 끊기며 파일을 모두 잃었지만 세 번째 시도가 한도 안에 들어와 더 빨리 끝났습니다(320초). 둘 다 10/10입니다.
+
+몇 시간짜리 목표로 두 판을 비교한 결과는 아직 없습니다. 위 비교를 마친 뒤에도 리뷰에서 나온 문제를 고쳐 규칙을 더했으므로, 표는 지금 코드보다 조금 앞선 판의 기록입니다. 최종 코드로는 가계부를 한 번만 돌렸습니다. 채점은 같은 10/10이었지만, 리뷰를 세 바퀴 돌아 시간은 표보다 더 걸렸습니다(리뷰에만 약 15분).
+
+처음 판을 실제 기록과 대조해 찾은 문제와, 높은 기준이 결과를 바꾸는지 본 2026-12-16 실험(네 주제, 빌드 8개)은 [근거 문서](references/evidence.md)와 [공개 비교 자료](https://dominic-dk.github.io/opus-goal-ab-test/)에 있습니다.
+
+## 한계
+
+- 한 번에 끝나는 일이라면 이 스킬 없이 시키는 편이 빠릅니다. 위 비교에서 점수는 같고 시간과 비용만 더 들었습니다.
+- Stop 훅은 Claude Code에서만 켜집니다. 다른 도구에서는 스킬이 답을 끝내기 전에 장부를 확인하라고 지시할 뿐 강제하지는 못합니다.
+- 장부에 변화가 없는데 세 번 연달아 되돌려지면 놓아줍니다. 끝없이 도는 것을 막기 위해서이며, 남은 조각은 장부에 그대로 있습니다.
+- 확인 명령의 질은 계획을 세운 모델에 달려 있습니다. 빈 확인은 흔한 모양만 막습니다. 허술한 확인은 리뷰어가 잡아야 합니다. 대조는 세 바퀴까지 하므로 마지막에 고친 것은 대조 없이 끝날 수 있습니다.
+- 실수를 막는 장치이지 보안 장치가 아닙니다. 확인 명령은 사용자의 권한으로 실행됩니다.
+
+## 다른 도구와 함께
+
+`blueprints/hyper_goal_team.json`은 [`agent-foundry`](https://github.com/Dominic-DK/agent-foundry)용 팀 설계입니다. 빌더와 다른 회사 모델의 리뷰어를 짝지어 실행할 수 있습니다.
+
+## 시험
 
 ```bash
-# 1) agent-foundry 사전 검문 (설계 80.0/80 PASS · 경로충돌 0건 · 자가비평 0건 확인)
-python3 -m agent_foundry check "$HOME/.agents/skills/hyper-goal/blueprints/hyper_goal_team.json"
-
-# 2) agent-foundry로 1억 배 빌더 + 타 패밀리 교차 크리틱 원샷 스폰
-python3 -m agent_foundry run "$HOME/.agents/skills/hyper-goal/blueprints/hyper_goal_team.json" \
-  --workspace /path/to/workspace
-
-# 3) agent-doctor 5축 진단 및 처방 점검 (설계 4축 80.0/80.0 만점, 경고 0건 검증 완료)
-python3 -m agent_doctor scan --root "$HOME/.agents/skills/hyper-goal" --no-home --out /tmp/hg-audit
-python3 -m agent_doctor prescribe /tmp/hg-audit --include-warn
+python3 "$HOME/.agents/skills/hyper-goal/scripts/test_hyper_goal.py"
 ```
 
----
+장부의 규칙을 하나씩 어기는 시험, 가짜 워커로 시간 초과·강제 종료·거짓 보고·장부 조작을 일으키는 시험이 함께 실행됩니다.
 
-## 한계 및 주의사항
+## 라이선스
 
-- 오타 수정, 1-2줄 단순 버그 픽스, 명세가 이미 고정된 소규모 패치에는 과장이 불필요한 설계와 장식을 끌어들이므로 스킬이 스스로 필터링해 일반 수정으로 처리합니다.
-- 1억 배 과장 모드는 일반 목표 대비 2.5배에서 4배의 시간과 토큰을 소모하므로, 격리 스폰 시 최소 40분에서 1시간(3600초) 이상의 타임아웃을 권장합니다.
-
-## 단위 테스트
-
-```bash
-python3 "$HOME/.agents/skills/hyper-goal/scripts/test_hyper_goal.py" -v
-```
-
-## License
-
-MIT License — see [LICENSE](LICENSE).
+MIT. [LICENSE](LICENSE)를 참고하세요.

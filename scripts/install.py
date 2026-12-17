@@ -13,11 +13,13 @@ SKILL_NAME = "hyper-goal"
 KOREAN_COMMAND_NAME = "과장된골.md"
 
 KOREAN_COMMAND_BODY = """---
-description: 평범한 한 줄 목표를 1억 배 과장 목표(4단 증폭 문법 + 수직 관통 안전핀)로 재컴파일해 즉시 실행하거나 프롬프트로 출력
-argument-hint: "[--only-prompt | --spawn] <평범한 한 줄 목표>"
+description: 큰 목표를 최고 수준의 판정으로 세우고, 조각으로 나눠 하나씩 확인하며, 전부 통과할 때까지 이어 간다 (hyper-goal)
+argument-hint: "[--only-prompt | --spawn] <할 일>"
 ---
 
-`~/.agents/skills/hyper-goal/SKILL.md` 를 반드시 먼저 읽고 그 절차에 따라 `$ARGUMENTS` 를 처리한다.
+Skill 도구로 `hyper-goal` 스킬을 부르고 인자로 아래 할 일을 그대로 넘긴다. 파일만 읽고 시작하지 않는다. 스킬로 불러야 일찍 끝내기를 되돌리는 Stop 훅이 켜진다.
+
+할 일: $ARGUMENTS
 """
 
 

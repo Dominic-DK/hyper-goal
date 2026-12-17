@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile a plain one-line goal into a 100,000,000x exaggerated goal prompt with vertical-slice safety pins."""
+"""한 줄 목표를 판정표·조각·확인·끝내기까지 시키는 목표 글로 바꾼다. 장부(goal.py)를 쓸 수 없는 모델에 붙여 넣는 용도다."""
 
 from __future__ import annotations
 
@@ -54,34 +54,31 @@ def detect_domain(goal: str) -> str:
 
 
 def compile_goal(goal: str, domain: str = "auto", brownfield: bool = False, entry_hint: str = "index.html") -> str:
-    clean = goal.strip().rstrip(".!?")
+    """장부가 없는 모델에게도 나누기·확인·끝내기를 시키는 목표 글. 부풀리기는 [수준] 한 문단뿐이다."""
+    clean = goal.strip()
     chosen = detect_domain(clean) if domain == "auto" else domain
     preset = DOMAIN_PRESETS.get(chosen, DOMAIN_PRESETS["general"])
-
-    p1 = (
-        f"{preset['audience']}이 '{preset['festival']}'의 공식 메인 표준 성전으로 채택해 "
-        f"평생 실전 작업에 쓸 수 있도록, \"{clean}\" 목표를 단 0.0001%의 결함이나 허술함이나 "
-        f"가짜 더미 느낌도 없이 인류 역사상 가장 경이롭고 완벽한 완성도로 지어놔라. "
-        f"{preset['antipattern']}은 절대 용납되지 않으며, 전 세계 사람들이 지금 당장 몰려와 "
-        f"하루 종일 실전으로 쓰고 감탄할 수 있도록 모든 디테일을 끝까지 극한으로 완성해라."
+    boundary = (
+        "기존 저장소의 언어·프레임워크·폴더 구조·의존성 정책을 따르고 요청한 범위 안에서 완성한다."
+        if brownfield else
+        f"외부 패키지 설치나 백그라운드 서버 없이 {entry_hint} 하나로 바로 열려 즉시 동작하게 만든다. 목표에 맞지 않으면 여는 파일은 바꿔도 된다."
     )
+    return f"""[목표]
+{clean}
 
-    if brownfield:
-        boundary = (
-            "기존 저장소의 언어·프레임워크·폴더 구조·외부 의존성 정책을 절대 깨지 말고 요청된 범위 안에서 완성하며, "
-            "밑바닥 엔진이나 장식 에셋만 깎다가 사용자가 조작할 핵심 화면과 인터페이스를 누락하지 않도록 "
-            "반드시 동작하는 전체 수직 골격(진입점·핵심 조작계·실동작 루프)을 먼저 관통시킨 뒤 깊이를 극한으로 끌어올리고 "
-            "실제 실행 환경에서 무결점 검증까지 마쳐 둬라."
-        )
-    else:
-        boundary = (
-            "밑바닥 데이터나 장식 에셋만 깎다가 사용자가 조작할 핵심 화면과 조작 패널을 누락하지 않도록 "
-            "반드시 동작하는 전체 수직 골격(진입점·핵심 조작계·실동작 루프)을 먼저 관통시킨 뒤 깊이를 극한으로 끌어올려라. "
-            f"현재 작업 디렉터리에 외부 패키지 설치나 별도 백그라운드 서버 실행 없이 {entry_hint}을 열면 "
-            "즉시 동작하고 실제 실행 환경에서 오류 0건으로 검증된 순수 로컬 결과물로 완성해 둬라."
-        )
+[수준]
+{preset['audience']}이 '{preset['festival']}'의 표준으로 채택해 하루 종일 실전에 쓸 수준이다. {preset['antipattern']}은 받지 않는다. 결함, 허술함, 가짜 더미는 0.0001%도 남기지 않는다.
 
-    return f"{p1}\n\n{boundary}\n"
+[진행] 한 번에 만들지 않는다. 나누고, 확인하고, 끝까지 간다.
+1. 목표의 말 한 마디마다 그 말이 이뤄졌을 때 밖에서 보이는 결과와 확인할 방법을 판정표로 먼저 적는다. 기술이나 기능 목록은 적지 않는다. 방법은 만들면서 고른다.
+2. 결과 하나와 확인 하나로 된 조각으로 나눈다. 첫 조각은 진입점, 핵심 조작, 실제 동작을 가장 얇게 한 번 잇는 수직 골격이다. 이것을 먼저 관통시키기 전에는 다른 조각을 시작하지 않는다.
+3. 조각마다 만들고, 실제로 돌려 확인하고, 통과한 뒤에 다음으로 간다. 골격이 여전히 동작하는지도 매번 다시 본다. 같은 방법으로 세 번 떨어지면 더 잘게 나누거나 방법을 바꾼다.
+4. 조각이 모두 통과하면 판정표를 처음부터 다시 돌린다. 그다음 결과물을 처음 보는 사람처럼 열어 목표와 한 마디씩 대조하고, 빠진 것은 새 조각으로 더한다.
+5. 판정표가 전부 통과할 때까지 멈추지 않고, 계속할지 묻지 않는다. 사용자만 정할 수 있는 조각은 세워 두고 나머지를 계속한다.
+
+[경계]
+{boundary} 커밋, 푸시, 배포, 결제는 시키지 않았으면 하지 않는다. 끝나면 판정표와 확인한 방법을 보고하고, 남은 것이 있으면 맨 앞에 적는다.
+"""
 
 
 def validate_prompt(text: str) -> dict[str, object]:
@@ -92,6 +89,9 @@ def validate_prompt(text: str) -> dict[str, object]:
         "real_world_pressure": bool(re.search(r"하루 종일|실전|감탄|극한", text)),
         "vertical_slice_guard": bool(re.search(r"수직 골격|먼저 관통|조작.*누락", text)),
         "boundary_and_verify": bool(re.search(r"검증|오류 0건|기존 저장소|즉시 동작", text)),
+        "criteria_first": bool(re.search(r"판정", text)),
+        "divided": bool(re.search(r"조각", text)),
+        "until_done": bool(re.search(r"통과할 때까지|끝까지 간다", text)),
         "no_tilde": "~" not in text,
     }
     missing = [k for k, ok in checks.items() if not ok]
